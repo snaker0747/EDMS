@@ -466,6 +466,26 @@ console.log('after folder delete h1:', await page.textContent('#h1'), '| in tree
   console.log('share cache emptied after pickup (reload keeps queue empty):', (await page.locator('#queue .qitem').count()) === 0);
 }
 
+// ---- หน้ารายละเอียด: เลื่อนดูไฟล์ถัดไป/ก่อนหน้า + เต็มจอ ----
+{
+  await page.goto(url + '/'); await page.waitForSelector('a.nm');
+  const href = await page.locator('a.nm').first().getAttribute('href');
+  await page.goto(url + href); await page.waitForSelector('#viewer .vnav');
+  const info = async () => ({ id: new URL(page.url()).searchParams.get('id'), c: await page.locator('.vc').textContent() });
+  const a = await info();
+  await page.keyboard.press('ArrowRight'); await page.waitForFunction((id) => new URL(location.href).searchParams.get('id') !== id, a.id);
+  const b = await info();
+  console.log('detail: → moves to next file:', a.id !== b.id, a.c, '->', b.c);
+  await page.keyboard.press('ArrowLeft'); await page.waitForFunction((id) => new URL(location.href).searchParams.get('id') === id, a.id);
+  console.log('detail: ← back to first:', (await info()).id === a.id);
+  await page.click('.vbtn');
+  console.log('detail: fullscreen on:', await page.evaluate(() => document.getElementById('viewer').classList.contains('full')));
+  await page.keyboard.press('ArrowRight'); await page.waitForFunction((id) => new URL(location.href).searchParams.get('id') !== id, a.id);
+  console.log('detail: nav works in fullscreen & stays full:', await page.evaluate(() => document.getElementById('viewer').classList.contains('full')));
+  await page.keyboard.press('Escape');
+  console.log('detail: Esc closes fullscreen:', await page.evaluate(() => !document.getElementById('viewer').classList.contains('full')));
+}
+
 console.log('\nปัญหาในคอนโซล:', problems.length ? '\n' + problems.join('\n') : 'ไม่มี');
 await browser.close();
 server.close();
