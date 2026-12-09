@@ -98,9 +98,19 @@ function renderViewer() {
     h('button', { class: 'vbtn', type: 'button', title: isFull ? 'ปิดโหมดเต็มจอ (Esc)' : 'ดูเต็มจอ', 'aria-label': isFull ? 'ปิดโหมดเต็มจอ' : 'ดูเต็มจอ', onclick: () => setFull(!isFull) }, svgEl(isFull ? ICO.close : ICO.full), isFull ? 'ปิด' : 'เต็มจอ')
   );
   const stage = h('div', { class: 'stage' });
-  if (doc.mime === 'application/pdf') stage.append(h('iframe', { src: fileUrl(false), title: `ตัวอย่าง ${doc.title}` }));
-  else if (doc.mime.startsWith('image/')) stage.append(h('img', { src: fileUrl(false), alt: doc.title, draggable: 'false' }));
-  else stage.append(h('div', { class: 'none', text: 'ไฟล์ชนิดนี้แสดงตัวอย่างในหน้านี้ไม่ได้ กรุณากด "ดาวน์โหลด"' }));
+  if (doc.mime === 'application/pdf') {
+    stage.append(h('iframe', { src: fileUrl(false), title: `ตัวอย่าง ${doc.title}` }));
+    // ตัวอ่าน PDF กินการปัดของนิ้วไปหมด จึงวางแถบบาง ๆ ที่ขอบซ้าย-ขวา (เฉพาะจอสัมผัส) ให้ปัดเปลี่ยนไฟล์ได้
+    stage.append(h('div', { class: 'swedge l', 'aria-hidden': 'true' }), h('div', { class: 'swedge r', 'aria-hidden': 'true' }));
+  } else if (doc.mime.startsWith('image/')) stage.append(h('img', { src: fileUrl(false), alt: doc.title, draggable: 'false' }));
+  else {
+    stage.append(h('div', { class: 'none' },
+      h('div', { class: 'nbadge', text: extLabel(doc.file_name).toUpperCase() }),
+      h('div', { class: 'nname', text: doc.file_name || doc.title }),
+      h('div', { class: 'nsize', text: fmtSize(doc.size) }),
+      h('p', { text: 'ไฟล์ชนิดนี้แสดงตัวอย่างในหน้านี้ไม่ได้' }),
+      h('a', { class: 'btn blue', href: fileUrl(true), text: 'ดาวน์โหลดไฟล์' })));
+  }
   if (total > 1) {
     stage.append(
       h('button', { class: 'vnav prev', type: 'button', title: 'ไฟล์ก่อนหน้า (←)', 'aria-label': 'ไฟล์ก่อนหน้า', disabled: !hasPrev, onclick: () => go(-1) }, svgEl(ICO.prev)),
