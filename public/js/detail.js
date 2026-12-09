@@ -37,14 +37,16 @@ const navIndex = () => navList.findIndex((x) => x[0] === id);
 
 async function loadNav() {
   try {
+    // เลื่อนได้เฉพาะไฟล์ในโฟลเดอร์เดียวกับไฟล์ที่เปิดอยู่ (แม้เปิดมาจากหน้า "เอกสารทั้งหมด")
     const saved = JSON.parse(sessionStorage.getItem('edms.nav') || '[]');
-    if (Array.isArray(saved) && saved.some((x) => x[0] === id)) { navList = saved; renderViewer(); return; }
+    const same = Array.isArray(saved) ? saved.filter((x) => x[3] === doc.folder_id) : [];
+    if (same.some((x) => x[0] === id)) { navList = same; renderViewer(); return; }
   } catch { /* ลองแบบสำรอง */ }
   // เปิดมาจากลิงก์ตรง/แดชบอร์ด: ใช้ไฟล์ในโฟลเดอร์เดียวกัน เรียงใหม่สุดก่อน
   try {
     const r = await api('GET', '/api/documents');
     const same = (r.documents || []).filter((d) => d.folder_id === doc.folder_id).sort((a, b) => String(b.uploaded_at).localeCompare(String(a.uploaded_at)));
-    navList = same.map((d) => [d.id, d.mime, d.size]);
+    navList = same.map((d) => [d.id, d.mime, d.size, d.folder_id]);
     renderViewer();
   } catch { /* ไม่มีปุ่มเลื่อนก็ยังดูไฟล์ได้ */ }
 }

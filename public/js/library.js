@@ -459,8 +459,8 @@ function renderTypeChips() {
 
 const todayTh = () => new Intl.DateTimeFormat('th-TH-u-ca-buddhist', { timeZone: 'Asia/Bangkok', dateStyle: 'full' }).format(new Date());
 
-// เก็บลำดับรายการที่กำลังเห็น ให้หน้ารายละเอียดใช้กดเลื่อนซ้าย-ขวาดูไฟล์ถัดไป/ก่อนหน้าได้ [id, ชนิดไฟล์, ขนาด]
-const saveNav = (list) => { try { sessionStorage.setItem('edms.nav', JSON.stringify(list.slice(0, 3000).map((d) => [d.id, d.mime, d.size]))); } catch { /* ไม่เป็นไร */ } };
+// เก็บลำดับรายการที่กำลังเห็น ให้หน้ารายละเอียดใช้กดเลื่อนซ้าย-ขวาดูไฟล์ถัดไป/ก่อนหน้าได้ [id, ชนิดไฟล์, ขนาด, โฟลเดอร์]
+const saveNav = (list) => { try { sessionStorage.setItem('edms.nav', JSON.stringify(list.slice(0, 3000).map((d) => [d.id, d.mime, d.size, d.folder_id]))); } catch { /* ไม่เป็นไร */ } };
 
 function render() {
   const list = filtered();

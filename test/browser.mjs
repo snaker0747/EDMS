@@ -469,8 +469,13 @@ console.log('after folder delete h1:', await page.textContent('#h1'), '| in tree
 // ---- หน้ารายละเอียด: เลื่อนดูไฟล์ถัดไป/ก่อนหน้า + เต็มจอ ----
 {
   await page.goto(url + '/'); await page.waitForSelector('a.nm');
-  const href = await page.locator('a.nm').first().getAttribute('href');
-  await page.goto(url + href); await page.waitForSelector('#viewer .vnav');
+  const pick = await page.evaluate(async () => { // เลือกไฟล์ที่มีเพื่อนร่วมโฟลเดอร์อย่างน้อย 1 ไฟล์
+    const all = (await (await fetch('/api/documents')).json()).documents;
+    const t = all.find((d) => all.filter((x) => x.folder_id === d.folder_id).length >= 2);
+    return t ? t.id : null;
+  });
+  console.log('detail: found folder with 2+ docs:', !!pick);
+  await page.goto(url + '/doc.html?id=' + pick); await page.waitForSelector('#viewer .vnav');
   const info = async () => ({ id: new URL(page.url()).searchParams.get('id'), c: await page.locator('.vc').textContent() });
   const a = await info();
   await page.keyboard.press('ArrowRight'); await page.waitForFunction((id) => new URL(location.href).searchParams.get('id') !== id, a.id);
@@ -483,6 +488,17 @@ console.log('after folder delete h1:', await page.textContent('#h1'), '| in tree
   await page.keyboard.press('ArrowRight'); await page.waitForFunction((id) => new URL(location.href).searchParams.get('id') !== id, a.id);
   console.log('detail: nav works in fullscreen & stays full:', await page.evaluate(() => document.getElementById('viewer').classList.contains('full')));
   await page.keyboard.press('Escape');
+  // เปิดจากหน้า "เอกสารทั้งหมด" ที่มีหลายโฟลเดอร์ปนกัน: ต้องเลื่อนได้เฉพาะในโฟลเดอร์ของไฟล์นั้น
+  const mix = await page.evaluate(async () => {
+    const all = (await (await fetch('/api/documents')).json()).documents;
+    const folders = new Set(all.map((d) => d.folder_id));
+    const target = all.find((d) => all.filter((x) => x.folder_id === d.folder_id).length >= 2) || all[0];
+    sessionStorage.setItem('edms.nav', JSON.stringify(all.map((d) => [d.id, d.mime, d.size, d.folder_id])));
+    return { id: target.id, folderCount: folders.size, expected: all.filter((x) => x.folder_id === target.folder_id).length };
+  });
+  await page.goto(url + '/doc.html?id=' + mix.id); await page.waitForSelector('#viewer .stage'); await page.waitForTimeout(600);
+  const total = (await page.locator('.vc').count()) ? Number((await page.locator('.vc').textContent()).split('/')[1]) : 1;
+  console.log('detail: nav limited to same folder:', total === mix.expected, `(${mix.folderCount} folders, ${total}/${mix.expected})`, mix.folderCount > 1);
   console.log('detail: Esc closes fullscreen:', await page.evaluate(() => !document.getElementById('viewer').classList.contains('full')));
 }
 
